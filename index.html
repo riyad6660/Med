@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>MediGuide Live – Real-Time Medicine Info (FDA API)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', 'Inter', 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #eef2f7 0%, #d9e1ec 100%);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app-container {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #1a4d8c;
+      padding: 1.8rem 2rem;
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header h1 span {
+      background: #ffb74d;
+      font-size: 0.9rem;
+      padding: 0.2rem 0.8rem;
+      border-radius: 40px;
+      color: #1e2a3a;
+      font-weight: 500;
+    }
+
+    .sub {
+      margin-top: 0.5rem;
+      opacity: 0.85;
+      font-size: 0.95rem;
+    }
+
+    .search-section {
+      padding: 2rem 2rem 1rem 2rem;
+      background: white;
+    }
+
+    .input-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .input-wrapper {
+      flex: 3;
+      min-width: 200px;
+    }
+
+    .input-wrapper input {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 60px;
+      outline: none;
+      transition: 0.2s;
+      background: #fefefe;
+      font-weight: 500;
+    }
+
+    .input-wrapper input:focus {
+      border-color: #1a4d8c;
+      box-shadow: 0 0 0 3px rgba(26, 77, 140, 0.2);
+    }
+
+    button {
+      background: #1a4d8c;
+      border: none;
+      color: white;
+      padding: 0.9rem 2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      background: #0f3b6b;
+      transform: scale(0.97);
+    }
+
+    .popular-tag {
+      margin: 0.8rem 0 0.2rem 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #2c3e66;
+    }
+
+    .medicine-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      background: #edf2f7;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #1e4663;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid #cbd5e1;
+    }
+
+    .chip:hover {
+      background: #1a4d8c;
+      color: white;
+      border-color: #1a4d8c;
+      transform: translateY(-2px);
+    }
+
+    .result-card {
+      margin: 0 2rem 2rem 2rem;
+      background: #fcfdff;
+      border-radius: 1.5rem;
+      border: 1px solid #eef2ff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s;
+      overflow: hidden;
+    }
+
+    .result-header {
+      background: #edf4fc;
+      padding: 1.2rem 1.8rem;
+      border-bottom: 2px solid #cbdde9;
+    }
+
+    .result-header h2 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #0a2942;
+      word-break: break-word;
+    }
+
+    .medicine-details {
+      padding: 1.5rem 1.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .info-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.8rem;
+      border-bottom: 1px dashed #e2edf7;
+      padding-bottom: 0.7rem;
+    }
+
+    .info-label {
+      font-weight: 800;
+      min-width: 130px;
+      color: #1e4a76;
+      font-size: 0.95rem;
+      letter-spacing: 0.3px;
+    }
+
+    .info-value {
+      flex: 1;
+      color: #1a2c3e;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      background: #f8fafc;
+      border-radius: 1.5rem;
+      color: #1e4663;
+    }
+
+    .error-message {
+      background: #fff0f0;
+      border-left: 5px solid #c0392b;
+      padding: 1.2rem;
+      border-radius: 1rem;
+      color: #a82313;
+    }
+
+    footer {
+      padding: 1rem 2rem 1.5rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #4b6b8f;
+      border-top: 1px solid #e9edf2;
+      background: white;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem;
+      }
+      .header h1 {
+        font-size: 1.5rem;
+      }
+      .info-label {
+        min-width: 100px;
+      }
+      .medicine-details {
+        padding: 1rem;
+      }
+      .result-header {
+        padding: 1rem;
+      }
+      .search-section {
+        padding: 1.5rem;
+      }
+      button {
+        padding: 0.7rem 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <h1>
+      💊 MediGuide Live
+      <span>FDA Real-Time API</span>
+    </h1>
+    <div class="sub">Search any medicine name → Live company, group, purpose from official drug labels</div>
+  </div>
+
+  <div class="search-section">
+    <div class="input-group">
+      <div class="input-wrapper">
+        <input type="text" id="medicineInput" placeholder="e.g., Paracetamol, Ibuprofen, Lisinopril, Metformin" autocomplete="off">
+      </div>
+      <button id="searchBtn">🔍 Search Live</button>
+    </div>
+    <div class="popular-tag">✨ Popular searches (real data):</div>
+    <div class="medicine-chips" id="chipsContainer"></div>
+  </div>
+
+  <div id="resultArea" class="result-card" style="display: none;">
+    <!-- dynamic content injected -->
+  </div>
+  <footer>
+    ⚕️ Data from openFDA API (real-time US drug labels). Not medical advice. Alternatives not provided by FDA – consult your doctor.
+  </footer>
+</div>
+
+<script>
+  // Popular brand/generic names for quick access (these will fetch live data)
+  const popularSearches = [
+    "Lisinopril", "Metformin", "Atorvastatin", "Amoxicillin", 
+    "Cetirizine", "Omeprazole", "Ibuprofen", "Paracetamol", 
+    "Losartan", "Azithromycin"
+  ];
+
+  const chipsContainer = document.getElementById('chipsContainer');
+  popularSearches.forEach(med => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = med;
+    chip.addEventListener('click', () => {
+      document.getElementById('medicineInput').value = med;
+      performLiveSearch(med);
+    });
+    chipsContainer.appendChild(chip);
+  });
+
+  // Show loading / results container
+  const resultDiv = document.getElementById('resultArea');
+
+  async function performLiveSearch(medicineName) {
+    if (!medicineName || medicineName.trim() === "") {
+      showError("Please enter a medicine name.");
+      return;
+    }
+    const query = medicineName.trim();
+    
+    // Show loading state
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = `
+      <div class="loading">
+        <div style="font-size: 2rem;">⏳</div>
+        <h3>Fetching live data from FDA...</h3>
+        <p>Searching for "${escapeHtml(query)}" in official drug labels</p>
+      </div>
+    `;
+
+    try {
+      // OpenFDA API: search by brand_name OR generic_name
+      // Using /drug/label.json endpoint with search parameter
+      // We'll search across openfda.brand_name and openfda.generic_name
+      // To make it user-friendly, we build a query like: openfda.brand_name:"query" OR openfda.generic_name:"query"
+      const encodedQuery = encodeURIComponent(query);
+      // Note: OpenFDA uses double quotes for phrase search. We'll search both brand and generic.
+      const url = `https://api.fda.gov/drug/label.json?search=openfda.brand_name:"${encodedQuery}"+OR+openfda.generic_name:"${encodedQuery}"&limit=1`;
+      
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status} ${response.statusText}`);
+      }
+      const data = await response.json();
+      
+      if (!data.results || data.results.length === 0) {
+        showError(`No FDA drug label found for "${escapeHtml(query)}". Try generic name (e.g., "acetaminophen" for paracetamol) or check spelling.`);
+        return;
+      }
+      
+      const drug = data.results[0];
+      renderLiveDrugInfo(drug, query);
+      
+    } catch (err) {
+      console.error(err);
+      showError(`Network or API error: ${err.message}. Please try again. Note: OpenFDA may be rate-limited.`);
+    }
+  }
+
+  function renderLiveDrugInfo(drug, searchedTerm) {
+    // Extract useful fields with fallbacks
+    const openfda = drug.openfda || {};
+    
+    // Brand name (preferred) or generic name
+    const brandName = openfda.brand_name ? openfda.brand_name[0] : (openfda.generic_name ? openfda.generic_name[0] : searchedTerm);
+    
+    // Manufacturer / Company name
+    let manufacturer = "Information not available";
+    if (openfda.manufacturer_name && openfda.manufacturer_name.length > 0) {
+      manufacturer = openfda.manufacturer_name.join(", ");
+    } else if (drug.manufacturer_name) {
+      manufacturer = drug.manufacturer_name;
+    }
+    
+    // Therapeutic Group → try pharmacological class (EPC)
+    let therapeuticGroup = "Not specified";
+    if (openfda.pharm_class_epc && openfda.pharm_class_epc.length > 0) {
+      therapeuticGroup = openfda.pharm_class_epc.join(", ");
+    } else if (openfda.product_type && openfda.product_type.length > 0) {
+      therapeuticGroup = openfda.product_type.join(", ");
+    } else if (openfda.pharm_class_moa && openfda.pharm_class_moa.length > 0) {
+      therapeuticGroup = openfda.pharm_class_moa.join(", ");
+    }
+    
+    // Purpose → indications_and_usage OR purpose field
+    let purpose = "Indications not listed in this label excerpt.";
+    if (drug.indications_and_usage && drug.indications_and_usage.length > 0) {
+      // Get first paragraph, clean HTML/extra spaces
+      let raw = drug.indications_and_usage[0];
+      // Strip HTML tags if any
+      raw = raw.replace(/<[^>]*>/g, ' ');
+      purpose = raw.substring(0, 500) + (raw.length > 500 ? "…" : "");
+    } else if (drug.purpose && drug.purpose.length > 0) {
+      purpose = drug.purpose[0];
+    }
+    
+    // Active ingredient(s) – useful for alternatives hint
+    let activeIngredients = [];
+    if (openfda.substance_name && openfda.substance_name.length > 0) {
+      activeIngredients = openfda.substance_name;
+    }
+    
+    // Alternatives: not provided by FDA, but we give a suggestion based on active ingredient
+    let alternativesText = "FDA API does not provide alternative medicines. ";
+    if (activeIngredients.length > 0) {
+      alternativesText = `This medicine contains: ${activeIngredients.join(", ")}. You can search for other drugs with the same active ingredient. Always consult your doctor for alternatives.`;
+    } else {
+      alternativesText += "Consult your healthcare provider for therapeutic alternatives.";
+    }
+    
+    const detailsHtml = `
+      <div class="result-header">
+        <h2>📋 ${escapeHtml(brandName)}</h2>
+        <div style="font-size: 0.85rem; margin-top: 6px; color: #2c5a7a;">🔎 Live data from OpenFDA</div>
+      </div>
+      <div class="medicine-details">
+        <div class="info-row">
+          <div class="info-label">🏢 Manufacturer(s)</div>
+          <div class="info-value">${escapeHtml(manufacturer)}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">📚 Therapeutic Group</div>
+          <div class="info-value">${escapeHtml(therapeuticGroup)}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">🎯 Purpose / Indications</div>
+          <div class="info-value">${escapeHtml(purpose)}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">🔄 Alternatives / Note</div>
+          <div class="info-value">${escapeHtml(alternativesText)}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">📄 Source</div>
+          <div class="info-value">U.S. Food and Drug Administration (openFDA) – drug label database. Labels may not reflect latest updates.</div>
+        </div>
+      </div>
+    `;
+    
+    resultDiv.innerHTML = detailsHtml;
+  }
+
+  function showError(message) {
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = `
+      <div class="error-message" style="margin: 1.5rem;">
+        <strong>⚠️ ${escapeHtml(message)}</strong>
+        <p style="margin-top: 12px;">Try using generic names (e.g., "acetaminophen" instead of "paracetamol" for US data, or "levothyroxine").<br>
+        Note: OpenFDA covers mostly US marketed drugs.</p>
+      </div>
+    `;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+
+  // Event listeners
+  const searchBtn = document.getElementById('searchBtn');
+  const inputField = document.getElementById('medicineInput');
+  
+  searchBtn.addEventListener('click', () => {
+    performLiveSearch(inputField.value.trim());
+  });
+  
+  inputField.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      performLiveSearch(inputField.value.trim());
+    }
+  });
+  
+  // Initial welcome message (not an error)
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = `
+    <div style="background: #fafcff; border-radius: 1.5rem; padding: 2rem; text-align: center;">
+      <span style="font-size: 2rem;">💡🌐</span>
+      <h3 style="margin: 12px 0 6px; color: #1e4663;">Live Medicine Information</h3>
+      <p>Search any drug name → Fetches real-time data from the official FDA openAPI.</p>
+      <p style="margin-top: 12px; font-size: 0.9rem;">✔️ Company / Manufacturer<br>✔️ Therapeutic classification<br>✔️ Indications & purpose</p>
+      <div style="margin-top: 16px; font-size: 0.85rem; background:#eef3fc; display: inline-block; padding: 8px 20px; border-radius: 60px;">
+        🔎 Try: Lisinopril, Metformin, Ibuprofen, Amoxicillin
+      </div>
+    </div>
+  `;
+</script>
+</body>
+</html>
